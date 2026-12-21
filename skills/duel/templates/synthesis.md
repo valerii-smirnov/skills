@@ -7,6 +7,8 @@ other teams' worktrees, reports, plans, votes or the journal. Limit repository
 writes to the assigned `worktrees`. Verify each branch and exact base first.
 Do not merge, push, publish, delete branches or change tickets.
 
+Write every Superpowers SDD plan in English, including headings, steps and revisions. Use English for all authored files, comments, commit messages, reviews and reports. Pass this instruction to every native subagent. Preserve exact identifiers and required literals. Check the language before submitting each plan and final result.
+
 Verify the supplied Superpowers pin and report any mismatch immediately.
 Use writing-plans to prepare one uncommitted Markdown plan per assigned
 repository under `docs/superpowers/plans/`. Cover the promised improvement,

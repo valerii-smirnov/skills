@@ -219,7 +219,7 @@ class PacketTests(unittest.TestCase):
                    'parse = lambda token: 1 if token == "1" else None',
                    "def check(api_key: bytes):\n    return len(api_key)",
                    "def parse(\n    token: str\n):\n    return token",
-                   "def vérifier(token: str):\n    return token",
+                   "def verify_π(token: str):\n    return token",
                    "check = lambda secret: len(secret)"]
         for index, source in enumerate(sources):
             with self.subTest(source=source):

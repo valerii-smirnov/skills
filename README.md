@@ -2,6 +2,8 @@
 
 Ask Claude Code and Codex to solve the same Jira issue independently. Duel checks both solutions against the same requirements and sends them to two blind judges. You get a joint report and local Git branches for each solution.
 
+Use your preferred language in chat. For example, if you ask in Russian, Duel discusses requirements, asks for approval and explains the verdict in Russian. The shared specification, Superpowers SDD plans, documentation and written reports are always in English.
+
 ## Install once for both clients
 
 Run these commands **on the machine where Orca runs both clients**, as your usual user. They link one checkout into the personal skill directories for [Claude Code](https://code.claude.com/docs/en/skills) and [Codex](https://developers.openai.com/codex/skills/). Use an unused checkout path and leave existing skills in place.

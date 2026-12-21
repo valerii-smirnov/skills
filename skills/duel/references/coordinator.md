@@ -1,5 +1,13 @@
 # Running Duel from Orca
 
+## Language
+
+Use the user's language for conversation, including brainstorming, questions, approval requests, status updates and the final explanation. Keep the written specification and every Superpowers SDD plan in English, even when the ticket, user or earlier discussion uses another language.
+
+Before `preview`, translate requirements into English for `ticket.spec`, criteria and checks. Preserve exact identifiers, commands, paths and required literal values. Clarify ambiguity with the user. Present the English specification for approval with an explanation in the user's language. Both teams receive the same approved text. Never translate or rewrite an approved payload in place.
+
+Write all new project prose, review material, saved proposals and reports in English. Apply this rule to every team, reviewer and synthesis task. Explain the verdict and discuss possible transfers in the user's language in chat.
+
 ## One action per call
 
 Stay in the original Orca coordinator session and working directory. Read the installed orchestration skill for this CLI version. Check that the local app, runtime and caller are live, both clients support native subagents and the selected models support High for judging. Use the session's CLI executable (`ORCA_CLI_COMMAND` if set). Never create a child workspace.
@@ -96,6 +104,8 @@ python3 -B "$DUEL/scripts/duel.py" event --state-dir "$STATE" --id "$ID" --input
 ```
 
 For `planning`, inspect every returned plan and changed permitted metadata in that role's assigned trees. Require one plan per repo, matching interfaces, scope, documentation, integration and named tests with commands and expected RED and GREEN. Before approval, only plans and permitted metadata may change. Send feedback only to that lead. The other team can proceed independently.
+
+Check headings, steps and explanations in each plan, including synthesis and revised plans. If any prose is outside English, use `revise` and request an English version. Review the new files and their fresh digest before approval.
 
 Use `decide` with `message_id`, `decision` and the fields below.
 

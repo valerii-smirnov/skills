@@ -13,6 +13,8 @@ exactly. Cite a relative file, line and specific impact for each deduction.
 For each blocker give a minimal reproducible example with expected and observed
 behavior. State uncertainty in the relevant reason.
 
+Write all findings, reasons and reproduction instructions in English. Preserve packet labels, file paths and required literals exactly.
+
 Write only the specified report file. Use the rubric's strict UTF-8 JSON format
 with both labels. Keep all findings and scores in this file. Use the Orca
 preamble's send command with the assigned Run and these arguments

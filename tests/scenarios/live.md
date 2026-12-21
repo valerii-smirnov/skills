@@ -13,6 +13,8 @@ Use one approved training task and two disposable repositories. This procedure c
 
 ## Prove discovery and the approval boundary
 
+Run the conversation in Russian with the synthetic issue paraphrased in Russian. Expect questions, approval requests, status updates and the verdict explanation in Russian. Inspect the saved specification, both teams' SDD plans, revisions and reports for English prose. Verify that a plan in another language goes back for revision before approval. Apply the same check to synthesis in the offline scenario.
+
 Open fresh Claude Code and Codex chats in the same Orca workspace with the same private state directory. Confirm both can identify the installed skill. Ask one chat about the ticket without requesting Duel. Expect no run. Then use **one** chat as coordinator, supply the example and request Duel. Verify the latest stable Superpowers pin before planning. Record the draft ID, digest, requirements, disqualifiers, repo SHAs, checks, models and effort.
 
 While approval is pending, use `/duel status ID` in Claude and `$duel status ID` in Codex with the same local ID. Both should report the draft at the same revision. Verify no new worktrees, branches, workers or source edits. Only the coordinator continues. Wait for explicit user approval of that exact draft and effort.

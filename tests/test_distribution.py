@@ -68,6 +68,15 @@ class DistributionTests(unittest.TestCase):
     def test_no_external_asset_dependencies(self):
         self.check_assets(self.installed, self.installed)
 
+    def test_published_docs_have_no_cyrillic(self):
+        documents = [ROOT / "README.md"]
+        for folder in (ROOT / "docs", ROOT / SKILL, ROOT / "tests/scenarios"):
+            documents.extend(folder.rglob("*.md"))
+        for path in documents:
+            with self.subTest(path=path.relative_to(ROOT)):
+                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    self.assertNotRegex(line, r"[\u0400-\u052f]", f"line {number}")
+
     def test_release_excludes_run_data(self):
         release = self.root / "release"
         shutil.copytree(self.installed, release / SKILL, symlinks=True)

@@ -7,6 +7,8 @@ Never inspect other teams, reviews or private checks. Never change a main checko
 shared settings, remote services or Jira. No push, merge, MR, branch deletion,
 synthesis, extra Orca workers or workspace creation.
 
+Write every Superpowers SDD plan in English, including headings, steps and revisions. Use English for all authored files, comments, commit messages, reviews and reports. Pass this instruction to every native subagent. Preserve exact identifiers and required literals. Check the language before submitting each plan and final result.
+
 ## Before code
 
 Use only the absolute Superpowers root supplied here. Confirm its release with

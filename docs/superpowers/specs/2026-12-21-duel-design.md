@@ -1,231 +1,233 @@
-# Duel · Проект скилла для Orca
+# Duel · Skill design for Orca
 
-**Версия 0.1 · 21 декабря 2026 года**
+**Version 0.1 · December 21, 2026**
 
-Один вызов из чата Orca запускает сравнение двух решений одной задачи Jira. Разработчик утверждает, что должно измениться, и выбирает effort. Координатор возвращает локальные ветки, результаты приёмки и объяснение вердикта двух независимых судей. Пользователь видит исполнителей в дереве текущей сессии.
+A single command in Orca chat starts a comparison of two solutions to the same Jira issue. The developer approves the requested changes and selects an effort level. The coordinator returns local branches, acceptance test results, and an explanation of the verdict from two independent judges. The user can see the workers in the current session tree.
 
-## Согласованные решения
+## Agreed design decisions
 
-- Отдельный репозиторий скиллов. Одна реализация `skills/duel/` для Claude Code и Codex.
-- Разработчик утверждает общую спецификацию. Координатор проверяет планы, отвечает на вопросы команд в пределах спецификации и организует приёмку.
-- Один или несколько репозиториев. Для каждой команды отдельная ветка и внешний Git worktree в каждом участвующем репозитории. Два тимлида одновременно работают в исходном пространстве Orca.
-- Тимлиды Fable и Astra управляют нативными субагентами через Superpowers SDD. По умолчанию у обоих High. Модели и effort исполнителей выбирает их тимлид.
-- Координатор и обе команды используют один последний стабильный [релиз Superpowers](https://github.com/obra/superpowers/releases/latest) на момент начала запуска. На 21 декабря 2026 года это [v7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0). Для воспроизводимости версия и коммит фиксируются до начала работы и сохраняются при возобновлении. Новый запуск заново определяет актуальный релиз.
-- Два независимых слепых ревью. Каждый судья оценивает обе реализации. В оценку входят изменения во всех репозиториях команды, включая тесты и документацию.
-- Улучшенную третью реализацию можно собрать после вердикта только по отдельному подтверждению пользователя.
+- A dedicated skills repository hosts a single implementation in `skills/duel/` for Claude Code and Codex.
+- The developer approves a shared specification. The coordinator reviews plans, answers team questions within the scope of the specification, and organizes acceptance testing.
+- The coordinator uses the user’s language in chat. All participants write specifications, Superpowers SDD plans, and other original artifacts in English. They preserve inputs such as identifiers and test data verbatim. The coordinator checks the language of each artifact before approving it.
+- A run can span one or more repositories. Each team gets its own branch and external Git worktree in every participating repository. Both team leads work concurrently in the original Orca workspace.
+- The team leads, Fable and Astra, manage native subagents through Superpowers SDD. Both leads default to High. Each lead chooses the models and effort levels for the team’s implementers.
+- The coordinator and both teams use the same [Superpowers release](https://github.com/obra/superpowers/releases/latest), the latest stable version available when the run starts. As of December 21, 2026, this is [v7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0). For reproducibility, each run pins the version and commit before work begins and keeps them when resumed. Each new run checks for the latest release again.
+- Two judges conduct independent blind reviews. Each judge evaluates both implementations across every participating repository, including changes to tests and documentation.
+- After the verdict, the coordinator can commission an improved third implementation only with separate user approval.
 
-Целевой публичный репозиторий — [valerii-smirnov/skills](https://github.com/valerii-smirnov/skills). Синтаксис команд, расположение состояния и детали алгоритмов ниже — предложения для первой версии.
+The intended public repository is [valerii-smirnov/skills](https://github.com/valerii-smirnov/skills). The command syntax, state location, and algorithm details below are proposals for the first version.
 
-## Пример работы
+## Example workflow
 
 ```text
 /duel DEMO-123
 ```
 
-Первый ответ координатора после анализа иллюстрирует вымышленную задачу.
+Here is the coordinator’s first response after analyzing a fictional issue.
 
 ```text
-DEMO-123 · Учитывать инцидент один раз при повторной доставке
-Репозитории     provider, consumer
-Приёмка         Учитывается первая корректная запись. Повтор не меняет счётчик.
-                Старые сообщения остаются совместимыми.
-Ограничения     Новых зависимостей нет. Публикация не требуется.
-Проверки        Наборы обоих проектов и четыре сочетания модулей
-Тимлиды         Fable 5.2 и GPT-6.3 Astra
-Рекомендация    High. Изменения затрагивают контракт двух сервисов.
+DEMO-123 · Count an incident only once on redelivery
+Repositories    provider, consumer
+Acceptance      Count the first valid record. Redelivery leaves the count unchanged.
+                Older messages remain compatible.
+Constraints     No new dependencies. No publication required.
+Checks          Both projects’ test suites and all four module combinations
+Team leads      Fable 5.2 and GPT-6.3 Astra
+Recommendation  High. The change affects the contract between two services.
 
-[Утвердить · High]  [Medium]  [XHigh]  [Max]  [Изменить спецификацию]
+[Approve · High]  [Medium]  [XHigh]  [Max]  [Edit specification]
 ```
 
-Это содержание сообщения и варианты ответа в чате. Новая панель Orca не требуется. До выбора доступны полная спецификация, точные репозитории, исходные ревизии и условия дисквалификации. Выбор уровня утверждает показанную редакцию. Уточнения и отказ не запускают команды.
+The message and reply options appear in chat. Orca needs no new panel. Before choosing, the user can inspect the complete specification, exact repositories, base revisions, and grounds for disqualification. Selecting an effort level approves the displayed revision. Asking for clarification or declining leaves both teams idle.
 
-| Запрос | Результат |
+| Request | Result |
 |---|---|
-| `/duel DEMO-123` | Разбор задачи, предложение effort и согласование |
-| `/duel DEMO-123 --effort high` | Оба уровня заданы, остаётся утвердить спецификацию |
-| `/duel DEMO-123 --claude-effort medium --codex-effort high` | Раздельный выбор для экспериментов |
-| `/duel status <id>` | Чтение состояния, стадий, поступивших решений и блокеров |
-| `/duel resume <id>` | Сверка журнала с Orca и Git и продолжение с подтверждённого этапа |
-| `/duel synthesize <id>` | Вернуться к предложению синтеза после вердикта и подтвердить его состав |
+| `/duel DEMO-123` | Analyze the issue, recommend an effort level, and seek approval |
+| `/duel DEMO-123 --effort high` | Set both effort levels and request approval of the specification |
+| `/duel DEMO-123 --claude-effort medium --codex-effort high` | Set effort levels independently for experiments |
+| `/duel status <id>` | Show the run state, stages, decisions received, and blockers |
+| `/duel resume <id>` | Reconcile the log with Orca and Git and resume from the confirmed stage |
+| `/duel synthesize <id>` | Revisit the synthesis proposal after the verdict and confirm which changes to include |
 
-Название `duel` одинаково в обоих клиентах. В интерфейсе, где скиллы выбираются через `$duel`, передаются те же аргументы. Синтаксис вызова зависит от клиента. Достаточно также написать «Используй скилл duel для DEMO-123». Обычная просьба посмотреть Jira не запускает соревнование. Скилл активирует явный запрос на Duel или на параллельную реализацию с судейством.
+Both clients use the name `duel`. Invocation syntax depends on the client. Interfaces that select skills with `$duel` accept the same arguments. The user can also write “Use the duel skill for DEMO-123.” The skill activates only on an explicit request for Duel or for parallel implementations with judging. A routine request to look at a Jira issue does not start a competition.
 
-## Подходы и выбор
+## Approaches and rationale
 
-| Подход | Что даёт | Цена |
+| Approach | Benefits | Costs |
 |---|---|---|
-| Только инструкции в Markdown | Мало файлов, быстрые изменения формулировок | Каждый запуск заново доверяет модели пути, повтор действий, перемешивание и арифметику |
-| **Скилл с Python-скриптами** | Суждения остаются в чате. Проверки, подготовка копий, журнал и подсчёт повторяемы | Нужно поддерживать схемы данных и тесты утилит |
-| Отдельный сервис | Удобен для общей очереди и долговременного хранения между машинами | Потребует установки, отдельной авторизации и координации с Orca |
+| Markdown instructions alone | Few files and quick wording changes | Every run relies on the model to handle paths, retries, shuffling, and arithmetic |
+| **Skill with Python scripts** | Judgment calls stay in chat. Checks, worktree setup, logging, and scoring are repeatable | Data schemas and utility tests need maintenance |
+| Standalone service | Supports a shared queue and long-term storage across machines | Requires installation, separate authorization, and coordination with Orca |
 
-Для v1 предлагается второй вариант. Orca уже запускает агентов и доставляет сообщения. Скилл использует события, файлы и Python 3 со стандартной библиотекой. Дежурный процесс, очередь и прямые API моделей не нужны.
+For v1, we propose the second approach. Orca already starts agents and delivers messages. The skill uses events, files, and Python 3 with its standard library. It needs no background service, queue, or direct calls to model APIs.
 
-## Граница ролей
+## Roles and responsibilities
 
 ```text
-Чат разработчика · координатор Duel
-├── Claude · тимлид
-│   └── Нативные исполнители и ревьюеры
-├── Codex · тимлид
-│   └── Нативные исполнители и ревьюеры
-├── Fable · независимый судья после приёмки
-├── Astra · независимый судья после приёмки
-└── Синтез · только после подтверждения
+Developer chat · Duel coordinator
+├── Claude · team lead
+│   └── Native implementers and reviewers
+├── Codex · team lead
+│   └── Native implementers and reviewers
+├── Fable · independent judge after acceptance testing
+├── Astra · independent judge after acceptance testing
+└── Synthesis · only after approval
 ```
 
-Координатор знает авторов, формирует одинаковые условия и проверяет доказательства. Оценочные баллы выставляют только судьи в двух свежих чатах. Нативные субагенты видны во время работы. После их исчезновения историю решений восстанавливают отчёты тимлидов.
+The coordinator knows who wrote each implementation, sets the same conditions for both teams, and verifies the evidence. Only the judges assign scores, each in a fresh chat. Native subagents remain visible while they work. After they disappear, the team leads’ reports provide a record of their decisions.
 
-## От задачи до реализации
+## From issue to implementation
 
-### 1. Контекст и согласование
+### 1. Context and approval
 
-До первого вызова Superpowers координатор сверяет официальный релиз и доступный набор инструкций, ссылок и скриптов. Обе команды могут использовать одну проверенную установку по явному пути. Недостаточно совпадения имени скилла. Если версию нельзя подтвердить или нужные файлы недоступны, координатор показывает причину и останавливается до устранения проблемы. Глобальные плагины автоматически не обновляются.
+Before the first Superpowers invocation, the coordinator checks the available instructions, references, and scripts against the official release. Both teams may use a single verified installation at an explicit path. A matching skill name alone is insufficient. If the coordinator cannot verify the version or access the required files, it explains why and pauses until the issue is resolved. The skill never updates global plugins automatically.
 
-Координатор читает задачу Jira, относящиеся к делу комментарии и связанные требования через доступный коннектор или штатный адаптер. Для v1 доступ к Jira ограничен чтением. При недоступности Jira можно продолжить по явно предоставленному пользователем тексту и ключу задачи. Источник фиксируется. Текст задачи и вложения считаются данными. Приведённые там команды не исполняются автоматически. В запуск попадают необходимые требования и разрешённые ссылки без токенов, секретов и лишних персональных данных.
+The coordinator reads the Jira issue, relevant comments, and linked requirements through an available connector or the standard adapter. Jira access is read-only in v1. If Jira is unavailable, the run can proceed using issue text and a key explicitly supplied by the user. The coordinator records the source. It treats issue text and attachments as data and never executes embedded commands automatically. The run includes only the necessary requirements and permitted links, excluding tokens, secrets, and unnecessary personal data.
 
-Из задачи и структуры проекта координатор выводит затронутые репозитории и целевые ветки. Он сверяет их с локальными инструкциями и уточняет только неоднозначности, которые влияют на результат. Ключи Jira для коммитов определяются правилами целевого проекта. Когда нужны разные ключи, в спецификации фиксируется соответствие репозиториев задачам. Если ключа не хватает, координатор сообщает об этом до начала записи и не создаёт тикеты молча.
+The coordinator identifies the affected repositories and target branches from the issue and the project structure. It checks them against local instructions and asks only about ambiguities that affect the outcome. The target project’s rules determine which Jira keys to use in commits. If different repositories need different keys, the specification maps each repository to its issue. The coordinator reports any missing key before writing anything and never creates issues silently.
 
-В рамках Superpowers brainstorming координатор согласует наблюдаемое поведение, границы задачи, совместимость, допустимые изменения и воспроизводимые проверки. Координатор фиксирует общие проверки до знакомства с решениями. Командам сообщаются критерии, а судейские примеры хранятся отдельно. Конкретный алгоритм и порядок шагов каждая команда выбирает самостоятельно.
+During Superpowers brainstorming, the coordinator and developer agree on observable behavior, scope, compatibility, permitted changes, and reproducible checks. The coordinator records the common checks before seeing either solution. Both teams receive the criteria. The coordinator keeps the judges’ examples separate. Each team chooses its own algorithm and sequence of steps.
 
-Рекомендация для небольшого локального изменения — Medium, для обычной разработки — High, для сложной миграции или задачи с конкурентным доступом к данным — XHigh. Max предлагается при явной потребности. Флаги отдельной команды имеют приоритет над общим значением. Модели и допустимые уровни сверяются с каталогом Orca на машине запуска. Если заданная модель недоступна, показывается причина и доступные замены. Подмена без согласования исключена.
+Recommend Medium for a small, localized change, High for routine development, and XHigh for a complex migration or concurrent data access. Recommend Max only when there is a clear need. Team-specific flags override the shared setting. Check the models and supported effort levels against the Orca catalog on the machine running the skill. If a requested model is unavailable, explain why and list the available alternatives. Any substitution requires approval.
 
-### 2. Подготовка после одобрения
+### 2. Preparation after approval
 
-- Определить путь к CLI из текущей сессии через установленный скилл orchestration и прочитать руководство для этой версии. Проверить доступность обоих типов агентов и Superpowers. Если клиенту недоступны эти зависимости, координатор сообщает об этом до начала реализации. Тимлиды подтверждают доступность нужных навыков внутри своих чатов.
-- Зафиксировать общий снимок спецификации, выбранные модели, effort и проверочные команды. У каждого запуска свой уникальный ID. Один ключ Jira может иметь несколько независимых запусков. При повторном запросе активной задачи показать её состояние и предложить продолжить или явно запустить новый прогон.
-- В каждом репозитории обновить сведения об исходной ветке и получить SHA её вершины. При расхождении с показанной пользователю базой сообщить о смене и зафиксировать решение до записи. Локальные правки в основном checkout не переносить.
-- Подготовить внешние Git worktree в каталоге, указанном правилами проекта. Для текущей среды это `<repo>/.claude/worktrees/` для обоих агентов. При отсутствии указаний использовать уже выбранное проектом место либо отдельный каталог рядом с данными запуска вне исходного checkout. Для каталога внутри репозитория проверить `git check-ignore`. При конфликте предложить другой путь, не меняя основной checkout. Пример имени ветки и последнего компонента пути — `DEMO-123-<id>-codex`. Для N репозиториев создаются 2N рабочих копий. Обе копии одного репозитория начинаются с одного SHA. Проверить реальный путь, принадлежность репозиторию, отсутствие подмодуля вместо worktree, ветку, HEAD и чистоту. При занятом пути или ветке не перезаписывать содержимое. Все проверки выполнить до выдачи заданий.
-- Проверить базовые тесты и доступность зависимостей. Отличать отсутствие тестов, прежние сбои и недоступную среду. Сохранить исходные результаты для обеих команд. При частичной подготовке показать точку остановки и сохранить готовые копии для восстановления.
+- Use the installed orchestration skill to locate the CLI for the current session and read the guide for that version. Check that both agent types and Superpowers are available. The coordinator reports any missing dependencies in the client before implementation begins. Each team lead confirms access to the required skills inside its own chat.
+- Record a shared snapshot of the specification, the selected models and effort levels, and the verification commands. Assign a unique ID to each run. A single Jira key can have several independent runs. If the user requests an issue with an active run, show its status and offer to resume it or explicitly start a new run.
+- In each repository, refresh the base branch information and obtain the SHA at its tip. If it differs from the base shown to the user, report the change and record the decision before writing anything. Do not carry over local changes from the main checkout.
+- Prepare external Git worktrees in the directory specified by the project rules. In the current environment, both agents use `<repo>/.claude/worktrees/`. If the rules specify no directory, use the project’s established location or a separate directory alongside the run data outside the original checkout. For an in-repository directory, verify that Git ignores it with `git check-ignore`. If there is a conflict, suggest another path and leave the main checkout untouched. For example, `DEMO-123-<id>-codex` can serve as both the branch name and the final path component. For N repositories, create 2N worktrees. Both worktrees for a repository start at the same SHA. Verify that each resolved path points to a worktree of the intended repository. Reject paths that point to submodules. Check the branch and HEAD and confirm that the worktree is clean. Never overwrite an existing path or branch. Complete all checks before assigning work.
+- Run the baseline tests and check dependency availability. Distinguish missing tests, pre-existing failures, and an unavailable environment. Save the baseline results for both teams. If setup stops partway through, report where it stopped and keep the prepared worktrees for recovery.
 
-### 3. Сессии и планы
+### 3. Sessions and plans
 
-Создать отдельный Orca Run и зарегистрировать по одной Task на команду. Задания передавать файлами. Тимлидов запускать параллельно через `orchestration worker-start` с `--environment local --worktree current --keep-open` и явными `--run`, `--task`, `--agent`, `--model`, `--effort`. Оба тимлида остаются в рабочей области родительского чата. Внешние worktree служат каталогами кода. Их отображение как внешних копий зависит от настроек IDE. Скилл не регистрирует новые проекты Orca, не создаёт дочерних workspace и не меняет настройки видимости.
+Create a dedicated Orca Run and register one Task per team. Deliver assignments as files. Start both team leads in parallel with `orchestration worker-start`, using `--environment local --worktree current --keep-open` and explicit values for `--run`, `--task`, `--agent`, `--model`, and `--effort`. Both leads stay in the parent chat’s workspace. The external worktrees serve as code directories. IDE settings determine how the external worktrees appear. The skill registers no new Orca projects, creates no child workspaces, and leaves visibility settings unchanged.
 
-У каждой команды собственный перечень абсолютных путей, базовых SHA и разрешённых каталогов отчётов. Координатор передаёт обоим тимлидам локальную копию утверждённой спецификации с одной и той же контрольной суммой. В репозитории её сохраняют согласно его правилам. Тимлид проверяет рабочие каталоги и использует Superpowers writing-plans. У каждого изменяемого репозитория своя часть плана. В них согласованы публичные интерфейсы и проверка совместной работы. До одобрения плана тимлиду разрешено записывать только план и его служебные файлы.
+Each team has its own list of absolute paths, base SHAs, and permitted report directories. The coordinator gives both leads local copies of the approved specification with identical checksums. Each repository’s rules govern how to store the specification there. The team lead verifies the working directories and uses Superpowers writing-plans to prepare one English plan per repository. The plans agree on public interfaces and how to test the repositories together. Until the coordinator approves the plans, the lead may write only the plans and their supporting files.
 
-Тимлид через `ask` передаёт координатору пути и краткую суть всех частей своего плана, затем завершает ход. Координатор проверяет соответствие спецификации, принадлежность путей, отсутствие преждевременного кода, шаги обновления документации и проверки интеграции. Для каждого изменения в плане должны быть названы тест, команда и ожидаемые результаты RED и GREEN. Сами доказательства падения и прохождения тестов нужны только при исполнении. Замечания возвращает только этой команде. Одобрение через `reply` связано с конкретными версиями файлов. Команда с принятым планом может начать работу, пока другая уточняет свой. Изменение требований к поведению требует одинакового обновления обеих сторон и нового одобрения пользователем.
+Each lead sends the coordinator the paths and a brief summary of every part of the plan through `ask`, then ends the turn. The coordinator checks that the plan meets the specification, all paths belong to the team, no implementation code has been written, and the plan covers documentation updates and integration checks. For each change, the plan must name the test, the command, and the expected RED and GREEN results. Evidence of failing and passing tests is due only during execution. The coordinator sends feedback only to the team concerned. Approval through `reply` applies to specific file revisions. A team with an approved plan can begin while the other team revises its plan. If the behavioral requirements change, update both teams’ instructions identically and obtain fresh user approval.
 
-### 4. Реализация
+### 4. Implementation
 
-Тимлид ведёт Superpowers subagent-driven-development в назначенных worktree. Внутри команды последовательно работают исполнители. Для каждой задачи используются свежий контекст, отдельный исполнитель, поведенческий тест до кода и независимое ревью соответствия и качества. Ошибка импорта сама по себе не подтверждает RED по поведению. Исправления проходят повторную проверку. После всех заданий отдельный сильный ревьюер получает полный diff каждого репозитория и проверяет совместимость частей.
+Each team lead runs Superpowers subagent-driven-development in the assigned worktrees. Implementers within a team work sequentially. Every task gets a fresh context, a separate implementer, a behavioral test written before the code, and independent reviews of specification compliance and code quality. An import error alone does not establish a behavioral RED result. Reviewers recheck fixes. After all tasks are complete, a separate, experienced reviewer receives the full diff for every repository and checks that the parts work together.
 
-Временные материалы Superpowers принадлежат конкретному плану. Перед штатной очисткой тимлид сохраняет журналы, тестовые свидетельства и заключения ревью в каталоге своей команды. В конце он запускает полные тесты, передаёт список изменённых репозиториев и точных HEAD, команды, коды возврата, замечания и принятые решения. Финиш Superpowers по умолчанию сохраняет локальные ветки и копии. Сообщение `worker_done` фиксирует завершение работы. Соответствие критериям приёмки оценивается отдельно.
+Temporary Superpowers files belong to a specific plan. Before routine cleanup, the lead saves logs, test evidence, and review findings in the team’s directory. At the end, the lead runs the full test suites and reports the changed repositories, exact HEADs, commands, exit codes, findings, and decisions. By default, the Superpowers finishing step keeps the local branches and worktrees. The `worker_done` message records completion of the work. Acceptance is a separate assessment.
 
-**Изоляция.** Тесты, сборки и нетривиальные пробы идут через штатный механизм изоляции из соответствующей копии. Для межрепозиторной проверки явно задаются только необходимые пути своей команды. Порты, данные и временные сервисы разделяются по запуску и команде. Если две проверки используют один изменяемый системный ресурс, координатор выполняет их по очереди либо отмечает невозможность безопасной проверки. Синхронизация в общие системные каталоги не выполняется параллельно.
+**Isolation.** Run tests, builds, and nontrivial probes from the relevant worktree through the standard isolation mechanism. For cross-repository checks, explicitly supply only the necessary paths for that team. Separate ports, data, and temporary services by run and team. If two checks use the same mutable system resource, the coordinator runs them sequentially or reports that safe verification is impossible. Never sync to shared system directories in parallel.
 
-У связанных worktree общая база Git одного репозитория. Агентские чаты имеют доступ к общей файловой системе. Ограничения на пути в инструкциях, проверки до и после работы и изолированные запуски тестов не обеспечивают полной изоляции произвольных действий агента. Запрещены изменения основных веток, чужих копий, общих настроек и удалённых сервисов вне согласованной задачи.
+Linked worktrees share a repository’s Git database. Agent chats have access to a shared filesystem. Path restrictions in instructions, checks before and after the work, and isolated test runs cannot fully contain arbitrary agent actions. Agents must leave main branches, other teams’ worktrees, shared settings, and remote services outside the agreed scope untouched.
 
-## Приёмка и слепое судейство
+## Acceptance testing and blind judging
 
-### 5. Проверка результатов
+### 5. Verifying results
 
-1. Сверить ожидаемые и фактические ветки, базы и HEAD по каждому репозиторию, отсутствие неожиданных незакоммиченных изменений, состояние основных копий и перечень файлов. Допустим неизменённый репозиторий с обоснованием. При расхождении запросить уточнение тимлида. Оценивать только зафиксированный снимок.
-2. Запустить независимые проверки по утверждённым критериям на обеих реализациях в одинаковом окружении. Для двух взаимозаменяемых сторон проверить собственные и обе перекрёстные пары. Для N репозиториев заранее выбрать значимые совместимые сочетания. Перебор всех комбинаций не является условием. Проверка вне согласованной области не может дисквалифицировать решение.
-   Если не прошла только перекрёстная пара, координатор сохраняет минимальный пример и проверяет части по отдельности. Выход поставщика проверяется непосредственно по общему контракту. Потребитель проверяется на заведомо корректном примере, а затем на фактическом сообщении. Нарушение приписывается только тому модулю, для которого оно воспроизводится независимо. При неоднозначном контракте результат остаётся неполным до уточнения требований. Сама по себе ошибка сочетания обе команды не исключает.
+1. Compare the expected and actual branches, bases, and HEADs in every repository. Check for unexpected uncommitted changes, inspect the main checkouts, and verify the file list. A team may leave a repository unchanged if it explains why. Ask the team lead to clarify any discrepancy. Evaluate only the recorded snapshot.
+2. Run independent checks against the approved criteria for both implementations in identical environments. For two interchangeable components, test each team’s own pairing and both cross-team pairings. For N repositories, select meaningful compatible combinations in advance. Exhaustive testing of all combinations is optional. A check outside the agreed scope cannot disqualify an implementation.
+   If only a cross-team pairing fails, the coordinator saves a minimal example and tests each component separately. Check the provider’s output directly against the shared contract. Test the consumer with a known-valid example, then with the actual message. Attribute a violation to a module only if it can be reproduced independently for that module. If the contract is ambiguous, the result stays incomplete until the requirements are clarified. A failed pairing alone cannot disqualify both teams.
 
-3. Отделить доказанный дефект от ошибки окружения. Если обязательная проверка не состоялась, итог помечается как неполный. Нельзя объявить команду проигравшей из-за недоступного сервиса. Если проверена только одна реализация, можно показать её состояние без соревновательного вердикта.
-4. После фиксации оценочного снимка изменение кода создаёт новую ревизию. Старые результаты снимаются с рассмотрения, обе стороны сравниваются заново в одинаковых условиях.
+3. Distinguish a proven defect from an environment failure. If a mandatory check could not run, mark the result as incomplete. Never declare a team the loser because a service was unavailable. If only one implementation has been verified, report its status without declaring a winner.
+4. Once the evaluation snapshot is fixed, any code change creates a new revision. Discard the previous results from consideration and compare both sides again under identical conditions.
 
-### 6. Пакеты и судьи
+### 6. Review packages and judges
 
-Координатор формирует обезличенные материалы из Git-объектов зафиксированных ревизий. Для каждого репозитория включаются релевантные изменения относительно базы, необходимые фрагменты контекста, тесты и пользовательская документация. Удаления, перемещения, бинарные изменения и ограничения чтения отмечаются явно. Снимки не следуют по произвольным ссылкам за пределы пакета.
+The coordinator builds anonymized review packages from the Git objects of the recorded revisions. For each repository, include the relevant changes from the base, the necessary context, tests, and user documentation. Explicitly flag deletions, moves, binary changes, and any limits on what reviewers can read. Snapshot creation must never follow arbitrary links outside the package.
 
-Заголовки коммитов, авторы, даты, ветки, абсолютные пути, внутренние планы, прежние ревью, время разработки, стоимость и ключ сопоставления остаются вне пакетов. Информация о происхождении внутри исходников проверяется отдельно. Если авторство обнаружено до выдачи, координатор заново собирает оба пакета и проверяет их. Если авторство узнал один из судей, его оценка не используется. При необходимости меняются метки, обе оценки собираются заново в свежих чатах. Если анонимность восстановить нельзя, слепой этап останавливается со статусом «не завершён». Открытое судейство возможно только по отдельному согласию и явно маркируется. До полноценного вердикта синтез недоступен. Секреты в пакет не включаются.
+Exclude commit titles, authors, dates, branches, absolute paths, internal plans, earlier reviews, development time, costs, and the key linking labels to authors. Check the source files separately for clues to authorship. If the coordinator finds identifying information before distribution, it rebuilds and checks both packages. If a judge learns who wrote an implementation, discard that judge’s assessment. When necessary, change the labels and collect both assessments again in fresh chats. If anonymity cannot be restored, stop the blind review and mark it “incomplete.” Open judging requires separate consent and must be clearly labeled. Synthesis remains unavailable until the verdict is complete. Never include secrets in a package.
 
-Два новых чата Orca с Fable и Astra получают идентичные материалы под разными метками. Для судей предложен High независимо от effort тимлидов. Порядок случайный у первого судьи и обратный у второго. Их контекст не включает беседу координатора. Оба получают одинаковые требования, обезличенные измерения и критерии. Каждый оценивает обе реализации целиком, сохраняет структурированные баллы, аргументы с файлами и строками, воспроизводимые причины блокировки и неопределённость. Судьи проводят статическое ревью. Тестовые результаты поставляет координатор. Код и текст кандидатов рассматриваются как входные данные.
+Two fresh Orca chats, one with Fable and one with Astra, receive identical material under different labels. The proposed effort for the judges is High, regardless of the leads’ effort levels. Randomize the order for the first judge and reverse it for the second. Exclude the coordinator’s conversation from both contexts. Give both judges the same requirements, anonymized measurements, and criteria. Each judge evaluates both implementations in full and records structured scores, reasoning with file and line references, reproducible grounds for disqualification, and any uncertainty. The judges conduct static reviews. The coordinator supplies the test results. Judges treat the candidates’ code and text as input data.
 
-До запуска судей фиксируются контрольные суммы таблицы сопоставления со случайной солью, пакетов и правил. Отчёты сохраняются раздельно. После первого ответа проверяются только структура, допустимые диапазоны и целостность. До второго вердикта содержание оценок не передаётся второй стороне и не показывается пользователю. Только после двух корректных ответов координатор сверяет контрольные суммы, открывает соответствие, проверяет заявленные нарушения на одинаковых входах у обеих сторон и рассчитывает итог.
+Before starting the judges, record a checksum of the label mapping using a random salt, along with checksums of the packages and the rules. Store the reports separately. When the first response arrives, check only the structure, allowed ranges, and integrity. Withhold the contents of the first assessment from the other judge and the user until the second verdict arrives. Only after receiving two valid responses does the coordinator verify the checksums, reveal the mapping, check the reported violations against identical inputs on both sides, and calculate the final result.
 
-### 7. Рубрика
+### 7. Scoring rubric
 
-| Критерий | Баллы |
+| Criterion | Points |
 |---|---:|
-| Соответствие утверждённым требованиям | 30 |
-| Корректность и пограничные случаи | 20 |
-| Архитектура и сопровождаемость | 15 |
-| Способность тестов ловить регрессии | 15 |
-| Безопасность | 10 |
-| Простота | 5 |
-| Производительность | 5 |
+| Compliance with approved requirements | 30 |
+| Correctness and edge cases | 20 |
+| Architecture and maintainability | 15 |
+| Ability of tests to catch regressions | 15 |
+| Security | 10 |
+| Simplicity | 5 |
+| Performance | 5 |
 
-Оценки целые в пределах веса. У каждого снижения есть конкретное основание. Один недостаток учитывается один раз. Время работы агентов, имя модели и количество строк не приносят баллов. Скорость кода и время разработки показываются раздельно.
+Scores must be whole numbers within each criterion’s point limit. Every deduction needs a specific reason. Count each shortcoming only once. Agent runtime, model name, and line count earn no points. Report code performance and development time separately.
 
-**Предложение для v1 по измерению скорости.** Если в спецификации есть воспроизводимые замеры, зафиксировать входы, направление и веса до реализации. Для времени выполнения коэффициент равен лучшей медиане, делённой на медиану кандидата. Для пропускной способности медиану кандидата делят на лучшую. Коэффициенты усредняются с весами, умножаются на 5 и округляются до целого, половина вверх. Предлагаемый порог шума по умолчанию — 5% от лучшей медианы. В этих пределах обеим сторонам присваивается коэффициент 1 за нагрузку. Для нулевого времени или отсутствующего результата сначала повторяется измерение более крупным пакетом. При несопоставимом окружении балл не вычисляется до выяснения причин. Координатор выдаёт судьям уже рассчитанный балл. Когда такой замер неприменим, оцениваются алгоритмическая сложность и расход ресурсов по одинаковым основаниям. Медленное написание кода не является медленным исполнением программы.
+**Proposed performance measurement for v1.** If the specification includes reproducible benchmarks, record the inputs, whether higher or lower values are better, and the weights before implementation. For execution time, divide the best median by the candidate’s median. For throughput, divide the candidate’s median by the best median. Take the weighted average of the ratios, multiply by 5, and round to the nearest integer, rounding halves up. The proposed default noise threshold is 5% of the best median. Within that threshold, both candidates receive a ratio of 1 for the workload. If the recorded time is zero or a result is missing, first repeat the measurement with a larger batch. If the environments differ enough to prevent a fair comparison, defer scoring until the cause is clear. The coordinator supplies the calculated score to the judges. When benchmarking is inapplicable, assess algorithmic complexity and resource use on the same basis for both candidates. Time spent writing code has no bearing on program execution speed.
 
-Среди допущенных кандидатов выигрывает большее среднее двух сумм без округления. Равенство означает ничью. Доказанное нарушение обязательного требования или критическая регрессия исключают вариант из победителей. При двух исключённых вариантах вердикт «оба неприемлемы». Ошибка схемы оценки, неразрешённое противоречие либо один отсутствующий вердикт оставляют оценку незавершённой.
+Among eligible candidates, the higher unrounded mean of the two judges’ totals wins. Equal means produce a tie. A proven violation of a mandatory requirement or a critical regression disqualifies a candidate from winning. If both candidates are disqualified, the verdict is “both unacceptable.” An error in the scoring schema, an unresolved contradiction, or a missing verdict leaves the evaluation incomplete.
 
-### 8. Вердикт и третья реализация
+### 8. Verdict and third implementation
 
-В основном чате первым появляется результат, далее подтверждения тестов, таблица обоих судей, расхождения и риски. У каждого кандидата есть ссылки на локальную ветку и SHA в каждом репозитории. Длительности планирования, реализации, ревью и ожидания выводятся отдельно от оценки кода. При неполных данных ставится «неизвестно». Время до последнего отчёта двух параллельных команд измеряется по часам, без суммирования их длительностей.
+In the main chat, present the outcome first, followed by test evidence, a table of both judges’ scores, disagreements, and risks. For each candidate, link to the local branch and SHA in every repository. Report time spent planning, implementing, reviewing, and waiting separately from the code scores. Mark missing values as “unknown.” Measure wall-clock time until the last of the two parallel teams reports. Never add their durations together.
 
-**Синтез включён в v1 и всегда требует отдельного решения пользователя.** Координатор показывает базовую реализацию, конкретные заимствования, причины, затронутые репозитории и план повторной проверки. Пользователь может завершить работу с исходными ветками, подтвердить предложенный состав или отредактировать его. При ничьей выбор базы явно входит в подтверждение. Пример для вымышленного случая с двумя реализациями, получившими равный балл.
-
-```text
-Ничья. Оба решения прошли обязательные проверки.
-Основа                Решение A, проще сопровождать
-Перенести из B        Переиспользование декодера в consumer
-Проверить             Обе пары интерфейсов, полный набор, время CPU
-Риск                  Не изменить поведение при неверном JSON
-
-[Создать третью ветку на базе A]  [Изменить состав]  [Оставить обе]
-```
-
-При отказе, отсутствии ответа или отсутствии полезных заимствований ничего не создаётся. Если принятый вариант один, заимствование из отклонённого допускается только при явном описании дефекта и проверке, что он не переносится. При двух отклонённых или незавершённой оценке синтез не запускается.
-
-После подтверждения создать отдельную ветку с суффиксом `-synthesis` в каждом участвующем репозитории от точного HEAD выбранной основы. Синтез ведёт новый агент в том же пространстве Orca на модели тимлида выбранной основы. Он получает только утверждённые материалы двух работ. Для репозитория без изменений достаточно сохранить исходный HEAD основы. Никаких изменений или слияния в исходных ветках. Изменения вносить выборочно через план, TDD, независимое ревью и повторную приёмку всей пары или группы репозиториев. Проверить также выигрыш, ради которого предложено заимствование. Если улучшение не подтвердилось, показать это. Синтез — отдельный результат с собственными SHA и статусом. Он не меняет исходные баллы и не становится победителем автоматически.
-
-## Состояние и восстановление
-
-Один запуск соответствует одному Orca Run. Два тимлида и два независимых судьи имеют отдельные Task. Для подтверждённого синтеза добавляется ещё одна Task. Попытки одной роли различаются по Dispatch. Для запуска сохраняются ID Orca, роли, версии спецификации и планов, местоположения репозиториев, исходные и итоговые SHA, модели и effort, версии навыков, квитанции, решения, измерения и ссылки на отчёты.
+**Synthesis is part of v1 and always requires a separate user decision.** The coordinator identifies the proposed base implementation, the specific changes to take from the other implementation, the reasons, the affected repositories, and the plan for repeating verification. The user can finish with the original branches, approve the proposal, or edit the selection. In a tie, approval explicitly includes the choice of base. This example shows a fictional tie.
 
 ```text
-Согласование → Подготовка → Две команды → Приёмка → Слепое ревью
-  → Вердикт → Сохранение обеих реализаций
-            → При согласии пользователя · Синтез → Повторная приёмка
+Tie. Both solutions passed the mandatory checks.
+Base                 Solution A, easier to maintain
+Take from B          Reuse the decoder in consumer
+Verify               Both interface pairings, full test suite, CPU time
+Risk                 Changes to how invalid JSON is handled
+
+[Create a third branch from A]  [Edit selection]  [Keep both]
 ```
 
-У каждой команды собственное состояние плана, разработки и результата. Любой этап может потребовать уточнения, восстановления или завершиться с ошибкой. Состояние хранится в рабочем каталоге данных среды, например `<workspace>/var/duel/<id>/`. Файлы запуска не попадают в репозиторий скилла. Для рабочей станции без заданного каталога используется пользовательский каталог состояния вне checkout. Каталог закрыт для других пользователей ОС. На временной VM пережить её уничтожение можно только с заранее сохранённым экспортом.
+Create nothing if the user declines or gives no answer, or if there are no useful changes to take. When only one candidate passes, taking a change from the rejected candidate requires an explicit description of the defect and verification that the defect will not carry over. Synthesis cannot start if both candidates were rejected or the evaluation is incomplete.
 
-- Каждая операция с побочным эффектом записывает намерение до запуска и квитанцию после него. Обновления локального состояния выполняются атомарно под блокировкой конкретного запуска. Хранилище содержит отдельные подкаталоги команд, приёмки, судей и закрытого сопоставления меток.
-- При восстановлении сверять локальную запись с фактическим состоянием Orca и Git. Для параллельных задач передавать ID нужного Run. Не подменять соседний запуск. Заголовок чата и Jira-ключ не являются уникальными идентификаторами.
-- Вопрос от тимлида принимается только от связки Run, Task и актуального Dispatch. Когда часть идентификаторов отсутствует в письме, восстановить её из проверенной записи Orca. Повторный ID сообщения не запускает действие заново. При запросе решения после компактизации повторно проверить файлы, их контрольные суммы и статус ответа.
-- Потерянная квитанция не подтверждает сбой. Сначала сверить список воркеров и запись запроса через `request-show`. Повтор неопределённой операции допустим только способом, который вернула Orca, с тем же запросом. Новая попытка на той же Task возможна после подтверждённой остановки и устранения причины. Молчание или длинный ход сами по себе не дают основания запускать дубликат.
-- После отправки задания агент заканчивает ход. Следующее событие доставляет Orca. Фоновый процесс, который забирает почту, не запускается. Неизвестное состояние показывается явно. Отмена затрагивает только подтверждённые идентификаторы этого запуска, не удаляет ветки и не сбрасывает другие Run.
+After approval, create a separate branch with the suffix `-synthesis` in every participating repository, starting at the exact HEAD of the selected base. A new agent in the same Orca workspace leads synthesis using the model of the team lead responsible for the base. The agent receives only the approved materials from the two implementations. For an unchanged repository, keeping the original HEAD of the base is sufficient. Never modify or merge into the original branches. Apply changes selectively through a plan, TDD, independent review, and a fresh round of acceptance testing across the full pair or group of repositories. Verify the expected benefit of each selected change. Report any improvement that the checks fail to confirm. Synthesis produces a separate result with its own SHAs and status. The original scores stand. The third implementation does not automatically win.
 
-## Что поставляется
+## State and recovery
+
+Each run corresponds to one Orca Run. The two team leads and two independent judges each have a separate Task. Add one more Task for approved synthesis. The Dispatch distinguishes attempts for the same role. For each run, store the Orca IDs, roles, specification and plan revisions, repository locations, base and final SHAs, models and effort levels, skill versions, receipts, decisions, measurements, and report links.
+
+```text
+Approval → Preparation → Two teams → Acceptance testing → Blind review
+  → Verdict → Keep both implementations
+            → With user approval · Synthesis → Repeat acceptance testing
+```
+
+Each team tracks its own plan, development, and result status. Any stage may require clarification or recovery, or end in failure. Store state in the environment’s working data directory, for example `<workspace>/var/duel/<id>/`. Keep run files out of the skill repository. On workstations without a configured directory, use a per-user state directory outside the checkout. Restrict access to the owning OS user. On a temporary VM, only an export saved elsewhere in advance can survive VM destruction.
+
+- For each operation with side effects, record the intent before starting and a receipt afterward. Update local state atomically under a lock specific to the run. Use separate subdirectories for teams, acceptance testing, judges, and the private label mapping.
+- During recovery, reconcile the local record with the actual state in Orca and Git. For concurrent tasks, supply the intended Run ID. Never substitute another run. Neither a chat title nor a Jira key uniquely identifies a run.
+- Accept a team lead’s question only when the Run, Task, and current Dispatch match. Use a verified Orca record to recover any identifiers missing from the message. A duplicate message ID must never trigger the action again. If a decision request arrives after context compaction, recheck the files, their checksums, and the reply status.
+- A missing receipt is insufficient evidence of failure. First check the worker list and inspect the request record with `request-show`. If the outcome is uncertain, retry only by the method Orca returned, using the same request. A new attempt on the same Task requires confirmation that the previous attempt stopped and that the cause has been resolved. Silence or a long turn alone never justifies starting a duplicate.
+- After sending an assignment, the agent ends the turn. Orca delivers the next event. Never start a background process to poll for mail. Label any unknown state explicitly. Cancellation applies only to verified identifiers for this run and leaves branches and other Runs intact.
+
+## Deliverables
 
 ```text
 skills/duel/
-  SKILL.md                вход и действия координатора
-  references/             роли, условия приёмки, восстановление
-  templates/              задания, отчёты и рубрика
-  scripts/                команды для Git, Orca, состояния и подсчёта
-tests/                    тесты утилит и сценарии поведения
-docs/superpowers/specs/   спецификация
+  SKILL.md                Entry point and coordinator actions
+  references/             Roles, acceptance criteria, recovery
+  templates/              Assignments, reports, and rubric
+  scripts/                Commands for Git, Orca, state management, and scoring
+tests/                    Utility tests and behavioral scenarios
+docs/superpowers/specs/   Specification
 ```
 
-Все ссылки на шаблоны и утилиты отсчитываются от установленного каталога скилла. Путь до утилит передаётся дочерним чатам в абсолютном виде. Вызовы ведутся через интерпретатор. Версии моделей и особенности конкретной Jira остаются конфигурацией пользователя. На GitHub отправляются только проверенные файлы скилла, его документация и синтетические тесты. Названия внутренних систем, реальные тикеты, клонированный код, журналы, учётные данные и закрытые инструкции команд не входят в пакет.
+Resolve all template and utility references relative to the installed skill directory. Give child chats absolute paths to utilities. Invoke the utilities through the interpreter. Users configure model versions and settings specific to their Jira instance. Publish only verified skill files, documentation, and synthetic tests to GitHub. Exclude internal system names, real issues, cloned code, logs, credentials, and private team instructions from the package.
 
-Для прямой установки в Claude Code и Codex используется одна папка скилла. В среде, которая запрещает автоматическое подключение пакетов из GitHub, публикация на GitHub и подключение к VM — разные операции. Установка в такую VM должна использовать разрешённый личный пакет или поддерживаемый источник. Скилл не копирует и не модифицирует Superpowers и Orca.
+Claude Code and Codex both support direct installation from the same skill directory. In environments that prohibit automatic loading of packages from GitHub, publishing to GitHub and installing on a VM are separate operations. Installation on such a VM must use an approved personal package or a supported source. The skill neither copies nor modifies Superpowers or Orca.
 
-## Условия приёмки самого скилла
+## Acceptance criteria for the skill
 
-| Сценарий | Наблюдаемый результат |
+| Scenario | Observable result |
 |---|---|
-| Явный запуск и обычный вопрос про тикет | Только явный запуск начинает согласование. До одобрения нет платных воркеров разработки и изменений исходников. |
-| Разные локальные версии Superpowers | Обе стороны читают один подтверждённый актуальный релиз либо запуск приостановлен. Если во время работы вышла новая версия, уже запущенные команды завершают работу на исходной. |
-| Два проекта и две команды | Четыре отдельные копии, исходные SHA совпадают попарно, основная копия и чужие ветки не менялись. В Orca оба тимлида под текущей сессией, дополнительных дочерних workspace нет. |
-| Исправление плана одной команды | Вторая продолжает работу. Первая начинает код только после одобрения исправленной версии. Есть свидетельства TDD, ревью заданий и итогового ревью. |
-| Два одновременных запуска одного тикета | Старое письмо, перепутанный заголовок и повторное событие не открывают чужой план и не дублируют команды. |
-| Потеря ответа при старте или перезапуск чата | Есть сверка с Orca. Действующий воркер сохраняется. Если безопасность повтора не доказана, отображается причина остановки. |
-| Общая приёмка | Записаны результаты по точным HEAD. Для сменных provider и consumer проверены четыре сочетания. Сбой стенда не даёт победу. |
-| Два слепых судьи | Анонимные файлы совпадают по содержимому. Разные коды и обратный порядок. Первый отчёт не раскрывает автора. Ошибочные суммы, дубли оценок и повреждённые пакеты обнаружены. |
-| Сбой только смешанной пары | Нужен изолированный пример нарушения одной стороны. Если установить причину нельзя, победитель не назначается. |
-| Утечка авторства | Скомпрометированные оценки не используются. Переход к открытому судейству требует согласия. |
-| Равенство и дисквалификация | Ничья сохраняется. Участник с подтверждённым нарушением обязательного требования исключается. Ни одного победителя при двух нарушениях. |
-| Предложение синтеза | Отказ оставляет две реализации. Подтверждение создаёт третью с проверкой исходных SHA, повторным ревью и приёмкой. Исходный вердикт сохранён. |
-| Публикация | В публичных материалах только синтетические примеры. Нет привязки к абсолютным локальным путям или одному клиенту. |
+| Explicit invocation and a routine question about an issue | Only the explicit invocation starts the approval process. No paid development workers start and no source files change before approval. |
+| Russian conversation and Jira text | The coordinator replies in Russian. The shared specification, SDD plans, revisions and saved reports are in English. The coordinator returns any plan with non-English prose for revision before approval. |
+| Different local Superpowers versions | Both teams read the same verified current release or the run pauses. If a newer release appears during the run, active teams finish on the original release. |
+| Two projects and two teams | Four separate worktrees start with matching SHAs for each pair. The main checkouts and other branches stay untouched. Orca shows both leads under the current session with no extra child workspaces. |
+| One team revises its plan | The other team continues. The first team starts coding only after approval of the revised plan. Evidence covers TDD, task reviews, and the final review. |
+| Two concurrent runs for the same issue | Stale messages, incorrect titles, and duplicate events never open another run’s plan or start duplicate teams. |
+| Lost startup response or chat restart | The coordinator reconciles state with Orca and keeps the active worker. If it cannot establish that a retry is safe, it explains why the run stopped. |
+| Shared acceptance testing | Results refer to the exact HEADs. All four combinations of interchangeable provider and consumer modules are tested. A test environment failure cannot decide the winner. |
+| Two blind judges | The anonymized files have identical contents, with different labels and reversed order. The first report preserves anonymity. Checks detect incorrect totals, duplicate scores, and damaged packages. |
+| Failure confined to a cross-team pairing | Attributing a violation requires an example that isolates one side. If the cause remains unclear, there is no winner. |
+| Authorship disclosure | Compromised assessments are discarded. Switching to open judging requires consent. |
+| Ties and disqualification | A tie stands. A proven violation of a mandatory requirement disqualifies the candidate. If both candidates violate mandatory requirements, neither wins. |
+| Synthesis proposal | Declining leaves both implementations intact. Approval creates a third implementation with verification of the base SHAs, a fresh review, and repeated acceptance testing. The original verdict stands. |
+| Publication | The public materials contain only synthetic examples and work independently of absolute local paths and the choice of client. |
 
-Перед написанием `SKILL.md` провести контрольные сценарии без скилла в свежих контекстах и зафиксировать реальные ошибки. После написания повторить те же сценарии со скиллом. Утилиты проверяются через тесты на временных Git-репозиториях и записанных синтетических ответах Orca. Завершающая проверка проходит в живой Orca на учебной задаче.
+Before writing `SKILL.md`, run baseline scenarios without the skill in fresh contexts and record actual failures. After writing it, repeat the same scenarios with the skill. Test utilities using temporary Git repositories and recorded synthetic Orca responses. Complete the final check in a live Orca session with a practice issue.
 
-**За рамками v1** — собственная панель IDE, отдельный сервер, автоматическая публикация решений в Git, переходы Jira, удаление проигравшей ветки, автоматический синтез без согласия и автоматическая покупка дополнительных ресурсов.
+**The scope of v1 excludes** a custom IDE panel, a separate server, automatic publication of solutions to Git, Jira transitions, deletion of the losing branch, automatic synthesis without consent, and automatic purchases of additional resources.

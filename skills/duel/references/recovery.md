@@ -1,5 +1,7 @@
 # Recovery and cancellation
 
+On resume, use the user's language in chat. Keep all written artifacts in English. Apply the [language and plan review rules](coordinator.md#language) to restored drafts and pending decisions. Preserve approved files and their digests.
+
 Use the [coordinator's installation and private state directory](coordinator.md). Identify the local Duel ID from preview. One Jira key can have multiple runs. Titles and issue keys never establish ownership.
 
 ```sh
