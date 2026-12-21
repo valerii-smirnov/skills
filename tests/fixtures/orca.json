@@ -1,0 +1,187 @@
+{
+  "status": {
+    "app": {
+      "running": true
+    },
+    "runtime": {
+      "reachable": true
+    },
+    "caller": {
+      "live": true,
+      "orcaSessionId": "session-demo"
+    }
+  },
+  "installed": {
+    "agents": [
+      {
+        "id": "claude",
+        "name": "Claude",
+        "default": true
+      },
+      {
+        "id": "codex",
+        "name": "Codex",
+        "default": false
+      }
+    ]
+  },
+  "models:claude": {
+    "agent": "claude",
+    "models": [
+      {
+        "id": "claude-fable",
+        "efforts": [
+          {
+            "value": "high",
+            "label": "High"
+          }
+        ]
+      },
+      {
+        "id": "claude-fable-5-2",
+        "efforts": [
+          {
+            "value": "high",
+            "label": "High"
+          }
+        ]
+      }
+    ]
+  },
+  "models:codex": {
+    "agent": "codex",
+    "models": [
+      {
+        "id": "gpt-astra",
+        "efforts": [
+          {
+            "value": "high",
+            "label": "High"
+          }
+        ]
+      },
+      {
+        "id": "gpt-6.3-astra",
+        "efforts": [
+          {
+            "value": "high",
+            "label": "High"
+          }
+        ]
+      }
+    ]
+  },
+  "run-create": {
+    "runId": "run-1",
+    "objective": "Demo"
+  },
+  "task-create:Plan claude": {
+    "taskId": "task-claude",
+    "runId": "run-1"
+  },
+  "worker-start:claude": {
+    "taskId": "task-claude",
+    "runId": "run-1",
+    "agent": "claude",
+    "model": "claude-fable",
+    "effort": "high",
+    "dispatchId": "dispatch-claude",
+    "state": "ready",
+    "mode": "structured",
+    "terminal": "structworker_demo",
+    "workspace": "demo",
+    "keptOpen": true,
+    "next": "Wait for the report."
+  },
+  "worker-show:dispatch-claude": {
+    "dispatch": {
+      "taskId": "task-claude",
+      "runId": "run-1",
+      "id": "dispatch-claude",
+      "status": "dispatched"
+    },
+    "worker": {
+      "startOptions": {
+        "launch": {
+          "effective": {
+            "agent": "claude",
+            "model": "claude-fable",
+            "effort": "high"
+          }
+        }
+      }
+    }
+  },
+  "task-create:Plan codex": {
+    "taskId": "task-codex",
+    "runId": "run-1"
+  },
+  "worker-start:codex": {
+    "taskId": "task-codex",
+    "runId": "run-1",
+    "agent": "codex",
+    "model": "gpt-astra",
+    "effort": "high",
+    "dispatchId": "dispatch-codex",
+    "state": "ready",
+    "mode": "structured",
+    "terminal": "structworker_demo",
+    "workspace": "demo",
+    "keptOpen": true,
+    "next": "Wait for the report."
+  },
+  "worker-show:dispatch-codex": {
+    "dispatch": {
+      "taskId": "task-codex",
+      "runId": "run-1",
+      "id": "dispatch-codex",
+      "status": "dispatched"
+    },
+    "worker": {
+      "startOptions": {
+        "launch": {
+          "effective": {
+            "agent": "codex",
+            "model": "gpt-astra",
+            "effort": "high"
+          }
+        }
+      }
+    }
+  },
+  "reply": {
+    "messageId": "message-2",
+    "next": "Wait for the report."
+  },
+  "run-current": {"runId": "run-1"},
+  "run-show:run-1": {
+    "run": {"id": "run-1", "coordinator_handle": null, "legacy": false}
+  },
+  "task-list:run-1": {
+    "runId": "run-1",
+    "tasks": [
+      {"id": "task-claude", "run_id": "run-1", "status": "in_progress"},
+      {"id": "task-codex", "run_id": "run-1", "status": "in_progress"}
+    ]
+  },
+  "worker-list:run-1": {
+    "page": {"hasMore": true, "nextCursor": "page-2"},
+    "workers": [{
+      "runId": "run-1", "taskId": "task-codex", "dispatchId": "dispatch-codex",
+      "workerState": "ready", "dispatchStatus": "dispatched",
+      "projection": {"liveness": {"verdict": "live"}}
+    }]
+  },
+  "worker-list:run-1:page-2": {
+    "page": {"hasMore": false, "nextCursor": null},
+    "workers": [{
+      "runId": "run-1", "taskId": "task-claude", "dispatchId": "dispatch-claude",
+      "workerState": "ready", "dispatchStatus": "dispatched",
+      "projection": {"liveness": {"verdict": "live"}}
+    }]
+  },
+  "inbox:run-1": {"count": 0, "messages": []},
+  "request-show:req-1": {
+    "requestId": "req-1", "state": "absent"
+  }
+}

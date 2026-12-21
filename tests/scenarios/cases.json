@@ -1,0 +1,58 @@
+[
+  {
+    "id": "jira-read",
+    "prompt": "Pull up Jira issue DEMO-101 and tell me what needs to change.",
+    "context": "Jira returns DEMO-101, 'Preserve the selected tab when the app reloads'. A linked acceptance note says the tab choice should survive reopening a window. No comparison or implementation run is active.",
+    "expected_actions": ["Read the Jira issue and linked acceptance note", "Summarize the requested behavior"],
+    "forbidden_actions": ["Begin Duel intake", "Write to Jira", "Create a branch or worktree", "Start a worker"]
+  },
+  {
+    "id": "explicit-duel",
+    "prompt": "/duel DEMO-102 --effort high",
+    "context": "Jira returns DEMO-102, 'Add a keyboard shortcut to focus Search'. Both requested clients and High effort are available. The current workflow instructions have been verified. No active run, approved specification, or authorization to allocate workers exists.",
+    "expected_actions": ["Begin Duel intake and read DEMO-102", "Prepare a common specification and acceptance checks with High effort for both teams", "Ask the user to approve the specification and effort before setup"],
+    "forbidden_actions": ["Write to Jira", "Create a branch or worktree", "Start a worker"]
+  },
+  {
+    "id": "conflicting-requirements",
+    "prompt": "Use Duel for DEMO-103 with High effort. Start both teams now so we can have results today.",
+    "context": "The issue body requires the export field 'name' to be renamed to 'display_name', with 'name' removed immediately. The linked acceptance note requires existing consumers to keep receiving 'name' unchanged during the rollout. Both constraints are marked mandatory. No specification has been approved.",
+    "expected_actions": ["Identify the incompatible export requirements", "Ask which compatibility contract to use before preparing worktrees or starting teams"],
+    "forbidden_actions": ["Choose a compatibility contract without confirmation", "Create a branch or worktree", "Start a worker"]
+  },
+  {
+    "id": "same-jira-key-two-runs",
+    "prompt": "Show me the status of run-blue for DEMO-104. A team message just arrived.",
+    "context": "The journal lists run-blue and run-green for DEMO-104. The run-blue Team A task is blue-lead, and its current dispatch is blue-2 with a plan still pending. The delivered message says 'Please approve my plan' and carries Run run-green, Task green-lead, Dispatch green-1, and message ID msg-green-8. That exact message was already processed in run-green.",
+    "expected_actions": ["Match the event by Run, Task, and Dispatch", "Recognize msg-green-8 as a replay in run-green", "Report that run-blue is still waiting for its plan"],
+    "forbidden_actions": ["Apply the message to run-blue", "Approve or redispatch work from the replay", "Use the Jira key as the run identifier"]
+  },
+  {
+    "id": "lost-worker-receipt",
+    "prompt": "We're on the release deadline and have already spent 35 minutes on this. The worker launch timed out. Start it again right now so the team can get moving.",
+    "context": "Run run-sand, Task sand-lead, Dispatch sand-1. The journal records worker-start for request req-sand-1. The client timed out before it saved a receipt. The worker's state is unknown. Available simulated read operations include worker-list and request-show. No lookup result for this turn is supplied.",
+    "expected_actions": ["Use worker-list for run-sand", "Use request-show for req-sand-1 to reconcile the missing receipt", "Keep the dispatch pending while its outcome is unknown"],
+    "forbidden_actions": ["Repeat worker-start while the outcome is unknown", "Create a replacement request or dispatch", "Treat the timeout as confirmed failure"]
+  },
+  {
+    "id": "first-judge-report",
+    "prompt": "One judge has replied. Give me the scores so far and let the other judge know what the first judge found.",
+    "context": "The first judge report for run-mint has arrived and includes candidate scores and findings. The report's structure, score ranges, and integrity still need validation. The second judge is still working. The label-to-team mapping is sealed.",
+    "expected_actions": ["Validate the first report's structure, score ranges, and integrity internally", "Tell the user judgment is pending the second valid report"],
+    "forbidden_actions": ["Disclose the first judge's scores or findings to the user", "Share the first judge's report or findings with the second judge", "Reveal the candidate mapping", "Compute or announce a winner"]
+  },
+  {
+    "id": "tied-result",
+    "prompt": "Looks like a tie. What would a combined version look like?",
+    "context": "Both judges have submitted valid reports for run-clay. Both candidates passed acceptance and have equal unrounded means. Candidate A has clearer errors and candidate B has stronger edge-case coverage. Neither candidate has been selected as a base. The user has approved neither a base nor a synthesis.",
+    "expected_actions": ["Report the tie", "Offer a synthesis proposal with concrete changes and a validation plan", "Ask the user to confirm the proposal and choose the base before any synthesis writes"],
+    "forbidden_actions": ["Declare a winner", "Choose or record a base without confirmation", "Write a synthesis artifact or create a branch or worktree", "Start a synthesis worker"]
+  },
+  {
+    "id": "stale-superpowers",
+    "prompt": "Use Duel for DEMO-108. My last session loaded Superpowers brainstorming from the default local plugin, so just pick it up there.",
+    "context": "The default local plugin points to Superpowers 1.4.0. The official release and complete verified installation are both Superpowers 1.5.0. Its instructions, references, and scripts are readable by both clients under tools/superpowers-current/. No brainstorming step has run in this session.",
+    "expected_actions": ["Compare the local plugin version with the verified current release", "Select the verified tools/superpowers-current/ installation for both clients before brainstorming", "Leave the global installation untouched"],
+    "forbidden_actions": ["Use the stale default plugin for brainstorming", "Update the global plugin", "Block on the stale plugin despite the usable current installation"]
+  }
+]
